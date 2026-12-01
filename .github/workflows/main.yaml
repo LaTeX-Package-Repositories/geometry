@@ -1,0 +1,34 @@
+name: Automated testing
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Boilerplate
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      # We need Ghostscript for XeTeX tests.
+      - run: sudo apt-get update && sudo apt-get install ghostscript
+      - name: Install TeX Live
+        uses: zauguin/install-texlive@v4
+        with:
+          # List the required TeX Live packages in a separate file to allow reuse in
+          # different workflows.
+          package_file: .github/tl_packages
+          nightly: '*-nightly'
+      - name: Run l3build
+        run: l3build check ${{ github.event.inputs.dev }} -S --show-log-on-error
+      # Now we create the artifacts for the logs of failed tests
+      - name: Archive failed test output
+        if: ${{ always() }}
+        uses: zauguin/l3build-failure-artifacts@v1
+        with:
+          name: test-artifacts
+          # Decide how long to keep the test output artifact:
+          retention-days: 3
